@@ -1,0 +1,10 @@
+/project.private.config.json*
+.env
+.env.*
+!.env.example
+*.private.json*
+*.sqlite*
+*.log
+*.tmp
+node_modules/
+/server/test-*/

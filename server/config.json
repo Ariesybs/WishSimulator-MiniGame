@@ -1,0 +1,6 @@
+{
+  "aiEnabled": true,
+  "limitEnabled": false,
+  "dailyLimit": 5,
+  "threshold": 0.56
+}

@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>北极选稿室 · 圣诞许愿机</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/icons.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap masthead">
+      <canvas id="village" width="190" height="40" aria-hidden="true"></canvas>
+      <div class="brand">
+        <svg viewBox="0 0 26 24" aria-hidden="true">
+          <path fill="#092f2c" d="M3 7h2V5h2V4h13v1h2v2h2v12H14v5H9v-5H2V7z"/>
+          <path fill="#e84631" d="M4 8h2V6h13v1h2v2h1v8H4z"/>
+          <path fill="#ad3028" d="M13 7h2v2h1v8h-3zM4 15h18v2H4z"/>
+          <path fill="#ffc464" d="M10 19h3v5h-3zM17 10h2v4h-2z"/>
+          <path fill="#fff8e4" d="M2 8V6h2V4h3V3h5V2h6v1h3v1h2v2h1v3h-2V8h-2V6H6v2zM5 9h7v5H5z"/>
+          <path fill="#de6341" d="M5 9h2v1H5zm5 0h2v1h-2zm-3 1h3v1H7z"/>
+          <path fill="#ffcb55" d="M23 0h1v2h2v1h-2v2h-1V3h-2V2h2zM0 13h1v2H0z"/>
+        </svg>
+        <div><p>NORTH POLE <span>✦</span> POST</p><h1>北极选稿室</h1></div>
+      </div>
+      <nav aria-label="工作区">
+        <button type="button" aria-controls="desk" aria-current="page">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M0 2h16v12H0zm2 2v1h2v2H2v5h12V7h-2V5h2V4zm2 3h2v2H4zm2 2h4v2H6zm4-2h2v2h-2z"/></svg>选稿台
+        </button>
+        <button type="button" aria-controls="library">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M0 1h16v5h-1v9H1V6H0zm2 2v1h12V3zm1 3v7h10V6zm3 2h4v2H6z"/></svg>模板库 <span id="total"></span>
+        </button>
+        <button type="button" aria-controls="inbox">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M7 0h2v5h3L8 9 4 5h3zM2 5h2L2 10h3l1 2h4l1-2h3l-2-5h2l2 5v5H0v-5z"/></svg>收件箱
+        </button>
+        <button type="button" aria-controls="settings">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M0 3h3V1h3v2h10v2H6v2H3V5H0zm0 8h10V9h3v2h3v2h-3v2h-3v-2H0z"/></svg>云控设置<span id="unsaved" hidden> *</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <p id="loading" role="status">正在连接北极邮局…</p>
+    <button id="retry" type="button" hidden>重新连接</button>
+    <noscript>请启用 JavaScript 以使用选稿室。</noscript>
+    <section id="desk" aria-label="选稿台" hidden>
+      <div class="panel generation">
+        <form id="batch">
+          <fieldset id="controls">
+            <div>
+              <span class="label" id="method">生成方式</span>
+              <div class="toggle" role="group" aria-labelledby="method">
+                <label><input type="radio" name="mode" value="local" checked><span>本地匹配</span></label>
+                <label><input type="radio" name="mode" value="ai" id="ai-mode"><span>AI 模拟</span></label>
+              </div>
+            </div>
+            <label>许愿主题 <span class="optional">选填</span>
+              <input id="topic" name="topic" maxlength="24" placeholder="例如：想早点下班" autocomplete="off">
+            </label>
+            <div>
+              <label for="count">生成数量</label>
+              <div class="stepper">
+                <button type="button" id="minus" aria-label="减少一条">−</button>
+                <input type="number" name="count" id="count" min="1" max="12" value="4" required>
+                <button type="button" id="plus" aria-label="增加一条">+</button>
+              </div>
+            </div>
+            <button class="primary" id="generate" type="submit">
+              <svg viewBox="0 0 18 16" aria-hidden="true"><path d="M5 2h2v3h2v2h3v2H9v2H7v3H5v-3H3V9H0V7h3V5h2zm9-2h1v2h2v1h-2v2h-1V3h-2V2h2zm0 11h1v2h2v1h-2v2h-1v-2h-2v-1h2z"/></svg><span>生成一批</span>
+            </button>
+          </fieldset>
+        </form>
+        <div class="line hints">
+          <p id="mode-note"></p>
+          <div class="line"><a class="play-link" href="/play" target="_blank" rel="noopener">试玩小游戏 ↗</a><button class="link" type="button" id="show-prompt">查看模拟提示词</button></div>
+        </div>
+        <p id="batch-note" role="status" hidden></p>
+      </div>
+      <div class="line section-head">
+        <h2>候选来信 <span id="amount" class="number"></span></h2>
+        <button id="write" class="secondary" type="button">＋ 试写一封</button>
+      </div>
+      <div id="candidates" class="cards"></div>
+    </section>
+    <section id="library" aria-label="模板库" hidden>
+      <div class="line section-head">
+        <h2>模板库 <span id="matches" class="number"></span></h2>
+        <input id="search" type="search" placeholder="搜索愿望、礼物、关键词或回信" aria-label="搜索模板">
+      </div>
+      <p id="library-note" role="status" hidden></p>
+      <div id="catalog" class="cards"></div>
+    </section>
+    <section id="inbox" aria-label="收件箱" hidden>
+      <div class="line section-head">
+        <h2>收件箱 <span id="inbox-total" class="number" aria-live="polite"></span></h2>
+        <button id="inbox-refresh" type="button" class="secondary">刷新来信</button>
+      </div>
+      <form id="inbox-filters" class="panel" autocomplete="off">
+        <div class="inbox-fields">
+          <label>关键词<input name="keyword" type="search" maxlength="100" placeholder="搜索愿望、礼物或回信"></label>
+          <label>匿名玩家编号<input name="player" maxlength="16" spellcheck="false" placeholder="完整编号或前几位"></label>
+          <label>回信来源<select name="source">
+            <option value="">全部来源</option><option value="ai">AI 生成</option><option value="template">模板匹配</option>
+            <option value="generic">通用回信</option><option value="failed">回信失败</option>
+          </select></label>
+          <label>起始日期<input type="date" name="from"></label>
+          <label>截止日期<input type="date" name="to"></label>
+        </div>
+        <div class="line hints">
+          <p>仅收录审核通过且未超限的玩家愿望，按北京时间倒序排列。点击编号可筛选同一玩家。</p>
+          <div class="actions"><button type="button" id="inbox-clear">重置</button><button class="primary" type="submit">查询</button></div>
+        </div>
+      </form>
+      <p id="inbox-note" role="status" hidden></p>
+      <div id="inbox-list" class="cards"></div>
+      <div class="actions" id="inbox-pages" hidden>
+        <button type="button" id="inbox-prev">上一页</button><span id="inbox-page"></span><button type="button" id="inbox-next">下一页</button>
+      </div>
+      <template id="incoming">
+        <article class="panel letter">
+          <div class="line meta">
+            <span class="received"></span><button class="link player" type="button" title="筛选此玩家"></button><span class="origin"></span>
+          </div>
+          <h3 class="wish"></h3>
+          <div class="response"><h4 class="gift"></h4><p class="reply"></p></div>
+        </article>
+      </template>
+    </section>
+    <section id="settings" aria-label="云控设置" hidden>
+      <div class="line section-head"><h2>云控设置</h2></div>
+      <div class="configuration">
+        <form id="ai-config" class="panel" autocomplete="off">
+          <div class="line"><h3>AI 服务</h3><span id="ai-status" class="service-status"></span></div>
+          <fieldset id="ai-fields" disabled>
+            <div class="ai-pair">
+              <label>服务商<select id="ai-provider"><option value="qwen">通义千问 · 百炼</option><option value="deepseek">DeepSeek</option><option value="custom">自定义 · OpenAI 兼容</option></select></label>
+              <label>模型名称<input id="ai-model" required maxlength="160" spellcheck="false" placeholder="填写模型 ID"></label>
+            </div>
+            <label>API 地址 <span class="optional">请填完整路径，通常以 /v1/chat/completions 结尾</span>
+              <input id="ai-url" type="url" required maxlength="1024" spellcheck="false" placeholder="https://…/v1/chat/completions">
+            </label>
+            <label>API Key <span id="key-hint" class="optional"></span>
+              <input id="ai-key" type="password" autocomplete="new-password" maxlength="2048" required>
+            </label>
+            <div class="ai-pair">
+              <label>Temperature <span class="optional">0–2</span><input type="number" id="ai-temperature" min="0" max="2" step="any" required></label>
+              <label>输出 Token 上限 <span class="optional">128–8192</span><input type="number" id="ai-tokens" min="128" max="8192" required></label>
+            </div>
+            <p>测试和保存各发送一次简短请求，可能产生少量费用。保存后选稿台可用 AI 模拟，线上开关保持原状。</p>
+            <div class="actions"><button id="ai-undo" type="button">撤销修改</button><button id="ai-test" type="submit">测试连接</button><button id="ai-save" class="primary" type="submit">保存 AI 配置</button></div>
+          </fieldset>
+          <p id="ai-note" role="status" hidden></p>
+        </form>
+        <div class="game-settings">
+        <form id="config" class="panel">
+          <h3>玩家端设置</h3>
+          <fieldset id="config-fields">
+            <div class="setting">
+              <div><label for="online">线上 AI 回信</label><p>关闭时只匹配模板，选稿台的 AI 测试不受影响。</p></div>
+              <input type="checkbox" class="switch" id="online">
+            </div>
+            <div class="setting">
+              <div><label for="template-first">优先匹配模板库</label><p id="template-first-hint">仅在线上 AI 回信开启时生效。开启后，匹配分达到阈值就用模板，低于阈值才调用 AI。关闭时优先使用 AI。</p></div>
+              <input type="checkbox" class="switch" id="template-first" aria-describedby="template-first-hint">
+            </div>
+            <div class="setting prompt-setting">
+              <div class="line"><label for="online-prompt">线上 AI 回信提示词</label><button id="reset-prompt" type="button" class="link">恢复默认</button></div>
+              <textarea id="online-prompt" rows="7" maxlength="2000" required aria-describedby="prompt-hint"></textarea>
+              <p id="prompt-hint">仅影响玩家端的回信风格。安全规则和输出格式由后台追加。点击「保存设置」生效。</p>
+              <p class="optional" id="prompt-count"></p>
+            </div>
+            <div class="setting">
+              <div><label for="limited">限制每日许愿次数</label><p>按用户计数，北京时间零点重置。</p></div>
+              <input type="checkbox" class="switch" id="limited">
+            </div>
+            <div class="setting">
+              <label for="limit">每日上限 <span class="optional">1–100 次</span></label>
+              <input type="number" id="limit" min="1" max="100" required>
+            </div>
+            <div class="setting">
+              <div><label for="threshold">模板匹配阈值</label><p>范围 0.1–1。数值越高，匹配越严格。低于阈值且 AI 关闭或生成失败时，使用通用回信。</p></div>
+              <input type="number" id="threshold" min="0.1" max="1" step="any" required>
+            </div>
+            <div class="actions"><button id="undo" type="button">撤销修改</button><button class="primary" id="save" type="submit">保存设置</button></div>
+          </fieldset>
+          <p id="config-note" role="status" hidden></p>
+        </form>
+        <aside class="panel">
+          <div class="line"><h3>微信审核</h3><span id="wx-status" class="service-status"></span></div>
+          <p>在服务端设置 <code>WX_APP_SECRET</code>，默认使用项目的 AppID。更换 AppID 时同步设置 <code>WX_APP_ID</code>。</p>
+        </aside>
+        </div>
+      </div>
+    </section>
+    <footer><span>北极邮局 · 仅限本机访问</span></footer>
+  </main>
+  <template id="card">
+    <article class="panel letter">
+      <div class="line meta"><span class="serial"></span><span class="origin"></span><span class="flag"></span></div>
+      <h3 class="wish"></h3>
+      <div class="parcel">
+        <div class="stamp"><canvas width="96" height="96" aria-hidden="true"></canvas></div>
+        <div><h4 class="gift"></h4><p class="reply"></p></div>
+      </div>
+      <div class="keywords" aria-label="关键词"></div>
+      <div class="actions"><button class="edit" type="button">编辑</button><button class="add secondary" type="button">＋ 加入模板库</button></div>
+      <p class="card-note" role="status" hidden></p>
+    </article>
+  </template>
+  <dialog id="prompt-dialog" aria-labelledby="prompt-title">
+    <h2 id="prompt-title">沙雕回信与模拟许愿 · 提示词</h2>
+    <p id="prompt"></p>
+    <form method="dialog" class="actions"><button class="secondary">关闭</button></form>
+  </dialog>
+  <dialog id="trial" aria-labelledby="trial-title">
+    <h2 id="trial-title">试写一封</h2>
+    <p>用当前模板库和已保存的匹配阈值试配，结果会插到候选首位。</p>
+    <form id="trial-form">
+      <fieldset>
+        <label>愿望 <span class="optional">最多 60 字</span><input id="trial-wish" maxlength="60" placeholder="今年想实现什么愿望？" required autofocus></label>
+        <p id="trial-note" role="status" hidden></p>
+        <div class="actions"><button type="button" id="cancel-trial">取消</button><button type="submit" class="secondary">本地试配</button></div>
+      </fieldset>
+    </form>
+  </dialog>
+  <dialog id="editor" aria-labelledby="edit-title">
+    <h2 id="edit-title">编辑来信</h2>
+    <form id="edit-form">
+      <fieldset id="edit-fields">
+      <label>愿望 <span class="optional">最多 60 字</span><input id="wish" maxlength="60" required autofocus></label>
+      <div class="gift-fields">
+        <div class="stamp"><canvas id="preview" width="96" height="96" aria-hidden="true"></canvas></div>
+        <label>礼物 <span class="optional">最多 14 字</span><input id="gift" maxlength="14" required></label>
+        <label>像素图标<select id="icon"></select></label>
+      </div>
+      <label>回信 <span class="optional">最多 66 字</span><textarea id="reply" rows="3" maxlength="66" required></textarea></label>
+      <label>关键词 <span class="optional">选填，逗号分隔，每个 2–16 字，最多 8 个</span><input id="keywords" placeholder="加班，下班，打工"></label>
+      <div class="polish-box">
+        <label>润色要求 <span class="optional">可单独改图标、礼物或回信，最多 300 字</span>
+          <textarea id="instruction" rows="2" maxlength="300" placeholder="例如：画一只飞的狗，回复写「中国狗能飞」。"></textarea>
+        </label>
+        <div class="actions">
+          <button type="button" class="link" id="undo-polish" hidden>撤销上次润色</button>
+          <button type="button" class="primary" id="polish">AI 润色</button>
+        </div>
+      </div>
+      <p id="edit-note" role="status">修改只暂存在本页，确认后请在候选卡片上加入模板库。</p>
+      <div class="actions"><button id="cancel-edit" type="button">取消</button><button class="secondary" id="save-edit" type="submit">暂存修改</button></div>
+      </fieldset>
+    </form>
+  </dialog>
+</body>
+</html>

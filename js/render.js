@@ -1,0 +1,18 @@
+const canvas = wx.createCanvas();
+GameGlobal.canvas = canvas;
+const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+const width = info.windowWidth || info.screenWidth;
+const height = info.windowHeight || info.screenHeight;
+const scale = Math.min(width / 375, height / 690, 1.6);
+const density = Math.min(info.pixelRatio || 1, 3);
+canvas.width = Math.round(width * density);
+canvas.height = Math.round(height * density);
+const ctx = canvas.getContext('2d');
+ctx.scale(density * scale, density * scale);
+ctx.imageSmoothingEnabled = false;
+const W = width / scale, H = height / scale;
+const left = (W - 375) / 2;
+const top = Math.max(55, (info.safeArea ? info.safeArea.top : 0) / scale + 35);
+const bottom = info.safeArea ? Math.max(0, (height - info.safeArea.bottom) / scale) : 0;
+const panelY = Math.max(top + 195, Math.min(H - 400 - bottom, H * 0.48));
+module.exports = {ctx,W,H,left,top,panelY,scale};
